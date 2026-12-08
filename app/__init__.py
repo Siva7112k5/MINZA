@@ -26,8 +26,11 @@ def create_app(config_name: str | None = None) -> Flask:
     if config_cls is ProductionConfig:
         ProductionConfig.validate()
 
-    # Ensure instance directory exists for local SQLite development
-    if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:///"):
+    # Ensure instance directory exists for local SQLite development (skip read-only serverless FS)
+    if (
+        not os.environ.get("VERCEL")
+        and app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:///")
+    ):
         Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     # Initialize extensions
@@ -67,7 +70,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
     @app.errorhandler(500)
     def internal_error(_err):
-        db.session.rollback()
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
         return render_template("errors/500.html"), 500
 
     # Register CLI commands

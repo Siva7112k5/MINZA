@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from datetime import timedelta
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -11,17 +12,33 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
-def _normalize_database_url(raw_url: str | None) -> str | None:
-    """Normalize provider database URLs for SQLAlchemy + PyMySQL compatibility."""
+def _normalize_database_url(raw_url: str | None) -> tuple[str | None, bool]:
+    """Normalize provider database URLs and extract TLS intent for PyMySQL."""
     if not raw_url:
-        return None
+        return None, False
     url = raw_url.strip()
     if url.startswith("mysql://"):
         url = "mysql+pymysql://" + url[len("mysql://") :]
-    return url
+
+    parsed = urlparse(url)
+    if not parsed.query:
+        return url, False
+
+    ssl_requested = False
+    clean_params = []
+    for k, v in parse_qsl(parsed.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl in {"ssl-mode", "ssl_mode", "sslmode", "sslaccept", "ssl"}:
+            if v.lower() not in {"disabled", "disable", "false", "0"}:
+                ssl_requested = True
+            continue
+        clean_params.append((k, v))
+
+    cleaned_url = urlunparse(parsed._replace(query=urlencode(clean_params)))
+    return cleaned_url, ssl_requested
 
 
-def _build_engine_options(database_url: str) -> dict:
+def _build_engine_options(database_url: str, ssl_requested: bool = False) -> dict:
     """Return SQLAlchemy engine options tailored for MySQL serverless vs SQLite."""
     if database_url.startswith("sqlite"):
         return {"pool_pre_ping": True}
@@ -35,7 +52,11 @@ def _build_engine_options(database_url: str) -> dict:
     ssl_ca = os.environ.get("MYSQL_SSL_CA")
     if ssl_ca:
         options["connect_args"] = {"ssl": {"ca": ssl_ca}}
-    elif os.environ.get("MYSQL_SSL_REQUIRED", "").lower() in {"1", "true", "yes"}:
+    elif ssl_requested or os.environ.get("MYSQL_SSL_REQUIRED", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }:
         options["connect_args"] = {"ssl": {}}
     return options
 
@@ -68,8 +89,9 @@ class DevelopmentConfig(BaseConfig):
     SECRET_KEY = os.environ.get("SECRET_KEY") or "minza-local-dev-secret-change-in-production"
 
     _default_sqlite = f"sqlite:///{(BASE_DIR / 'instance' / 'minza_dev.db').as_posix()}"
-    SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.environ.get("DATABASE_URL")) or _default_sqlite
-    SQLALCHEMY_ENGINE_OPTIONS = _build_engine_options(SQLALCHEMY_DATABASE_URI)
+    _dev_url, _dev_ssl = _normalize_database_url(os.environ.get("DATABASE_URL"))
+    SQLALCHEMY_DATABASE_URI = _dev_url or _default_sqlite
+    SQLALCHEMY_ENGINE_OPTIONS = _build_engine_options(SQLALCHEMY_DATABASE_URI, _dev_ssl)
 
 
 class TestingConfig(BaseConfig):
@@ -91,9 +113,10 @@ class ProductionConfig(BaseConfig):
     REMEMBER_COOKIE_SECURE = True
 
     SECRET_KEY = os.environ.get("SECRET_KEY")
-    SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.environ.get("DATABASE_URL"))
+    _prod_url, _prod_ssl = _normalize_database_url(os.environ.get("DATABASE_URL"))
+    SQLALCHEMY_DATABASE_URI = _prod_url
     SQLALCHEMY_ENGINE_OPTIONS = (
-        _build_engine_options(SQLALCHEMY_DATABASE_URI)
+        _build_engine_options(SQLALCHEMY_DATABASE_URI, _prod_ssl)
         if SQLALCHEMY_DATABASE_URI
         else {}
     )

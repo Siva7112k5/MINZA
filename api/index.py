@@ -11,4 +11,22 @@ if str(ROOT_DIR) not in sys.path:
 
 from app import create_app  # noqa: E402
 
-app = create_app(os.environ.get("FLASK_CONFIG"))
+try:
+    app = create_app(os.environ.get("FLASK_CONFIG"))
+except RuntimeError as exc:
+    # Surface missing environment variable errors cleanly instead of opaque 500 FUNCTION_INVOCATION_FAILED
+    from flask import Flask
+
+    err_msg = str(exc)
+    print(f"[MINZA startup configuration error] {err_msg}", file=sys.stderr)
+    app = Flask(__name__)
+
+    @app.route("/", defaults={"path": ""})
+    @app.route("/<path:path>")
+    def config_error(path: str):
+        return (
+            f"<h1>MINZA Configuration Required</h1>"
+            f"<p>{err_msg}</p>"
+            f"<p>Add the required environment variables in Vercel Project Settings &rarr; Environment Variables and redeploy.</p>",
+            500,
+        )
