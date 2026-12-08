@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error – MINZA{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="card card-padded auth-card" style="text-align:center;">
+    <span class="badge badge-danger" style="margin-bottom:14px;">500 · Server Error</span>
+    <h1 style="font-size:24px;margin-bottom:8px;">Something went wrong on our end.</h1>
+    <p style="color:var(--text-secondary);font-size:14px;margin:0 0 22px;">
+      Please try your request again or return to the homepage.
+    </p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return Home</a>
+  </div>
+</div>
+{% endblock %}

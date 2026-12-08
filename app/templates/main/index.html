@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}MINZA – Find. Charge. Go. | EV Charging Platform{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">
+        <i data-lucide="zap" style="width:13px;height:13px;"></i>
+        Smart EV Charging · Coimbatore Network
+      </span>
+      <h1 class="hero-title">Power Your <span>Journey.</span></h1>
+      <p class="hero-desc">
+        Discover nearby EV charging stations, inspect live charger availability, compare transparent per-kWh pricing, and reserve your charging slot in seconds.
+      </p>
+      <div class="hero-ctas">
+        <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary btn-lg">
+          <i data-lucide="map-pin"></i>
+          Find Charging Stations
+        </a>
+        <a href="#how-it-works" class="btn btn-secondary btn-lg">
+          Explore How It Works
+        </a>
+      </div>
+      <div style="margin-top:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-muted);">
+        <span>CCS2 &middot; Type 2 &middot; CHAdeMO &middot; Bharat DC-001</span>
+        <span class="demo-pill">Sample Demo Network</span>
+      </div>
+    </div>
+
+    <div class="hero-preview-card" aria-label="Sample station availability preview">
+      <div class="preview-window-bar">
+        <div class="window-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="demo-pill">Sample Demo Telemetry</span>
+      </div>
+
+      {% for station in featured_stations[:3] %}
+      <div class="preview-row">
+        <div>
+          <div style="font-weight:600;font-size:14px;color:var(--text-primary);">{{ station.name }}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);">{{ station.connector_types|join(', ') }} &middot; {{ station.operating_hours_label }}</div>
+        </div>
+        <div style="text-align:right;">
+          <span class="badge {{ 'badge-success' if station.available_chargers_count > 0 else 'badge-warning' }}">
+            {{ station.available_chargers_count }}/{{ station.total_chargers_count }} free
+          </span>
+          <div class="tabular-nums" style="font-size:12.5px;font-weight:600;margin-top:4px;color:var(--text-secondary);">
+            {% if station.min_price_per_kwh %}&#8377;{{ "%.2f"|format(station.min_price_per_kwh) }}/kWh{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text-muted);">
+        <span>Instant slot lock &middot; Zero double-booking</span>
+        <a href="{{ url_for('stations.list_stations') }}" style="color:var(--accent-text);font-weight:600;">Browse all {{ demo_stats.stations }} hubs &rarr;</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Demo Statistics Strip -->
+<section class="section-sm" style="border-bottom:1px solid var(--border-subtle);background:var(--bg-canvas);">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+      <span style="font-size:13px;font-weight:600;color:var(--text-secondary);">Platform Snapshot</span>
+      <span class="demo-pill">Realistic Demo Metrics (Academic Sample Data)</span>
+    </div>
+    <div class="grid grid-4">
+      <div class="card metric-card">
+        <div class="metric-label">Coimbatore Stations</div>
+        <div class="metric-value tabular-nums">{{ demo_stats.stations }}</div>
+        <div class="metric-sub">Demo hubs across key corridors</div>
+      </div>
+      <div class="card metric-card">
+        <div class="metric-label">Total Chargers</div>
+        <div class="metric-value tabular-nums">{{ demo_stats.chargers }}</div>
+        <div class="metric-sub">AC &amp; DC fast-charging bays</div>
+      </div>
+      <div class="card metric-card">
+        <div class="metric-label">Available Now (Demo)</div>
+        <div class="metric-value tabular-nums" style="color:var(--accent-hover);">{{ demo_stats.available_chargers }}</div>
+        <div class="metric-sub">Ready for slot reservation</div>
+      </div>
+      <div class="card metric-card">
+        <div class="metric-label">Tariff Transparency</div>
+        <div class="metric-value tabular-nums">&#8377;10–21</div>
+        <div class="metric-sub">Per kWh upfront estimates</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How MINZA Works -->
+<section id="how-it-works" class="section">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <span class="eyebrow" style="margin-bottom:10px;">Workflow</span>
+        <h2 style="font-size:28px;">Find. Charge. Go.</h2>
+        <p class="page-subtitle">A streamlined three-step charging workflow built for daily EV drivers.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="card card-padded">
+        <div style="width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent-text);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <i data-lucide="search"></i>
+        </div>
+        <h3 style="font-size:17px;margin-bottom:8px;">1. Find Stations</h3>
+        <p style="font-size:14px;color:var(--text-secondary);margin:0;">
+          Search Coimbatore stations by neighborhood, filter by CCS2, Type 2, CHAdeMO, or Bharat standards, and compare per-kWh pricing on an interactive map.
+        </p>
+      </div>
+
+      <div class="card card-padded">
+        <div style="width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent-text);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <i data-lucide="calendar-check"></i>
+        </div>
+        <h3 style="font-size:17px;margin-bottom:8px;">2. Book Your Slot</h3>
+        <p style="font-size:14px;color:var(--text-secondary);margin:0;">
+          Pick an open charger, date, and time window. MINZA prevents overlapping bookings on the server and gives you an upfront cost estimate.
+        </p>
+      </div>
+
+      <div class="card card-padded">
+        <div style="width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent-text);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <i data-lucide="battery-charging"></i>
+        </div>
+        <h3 style="font-size:17px;margin-bottom:8px;">3. Plug In &amp; Go</h3>
+        <p style="font-size:14px;color:var(--text-secondary);margin:0;">
+          Arrive with your unique booking reference, manage or reschedule upcoming sessions from your dashboard, and track your full charging history.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Stations -->
+<section id="featured-stations" class="section" style="background:var(--bg-surface);border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);">
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h2 style="font-size:26px;">Featured Coimbatore Stations <span class="demo-pill" style="vertical-align:middle;margin-left:6px;">Sample Data</span></h2>
+        <p class="page-subtitle">Explore sample charging hubs across RS Puram, Race Course, Gandhipuram, and Avinashi Road.</p>
+      </div>
+      <a href="{{ url_for('stations.list_stations') }}" class="btn btn-secondary">View All Stations &rarr;</a>
+    </div>
+
+    <div class="grid grid-2">
+      {% for station in featured_stations %}
+      <div class="card card-padded card-hover">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
+          <div>
+            <h3 style="font-size:17px;">{{ station.name }}</h3>
+            <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-secondary);">{{ station.address }}, {{ station.city }}</p>
+          </div>
+          <span class="badge {{ 'badge-success' if station.available_chargers_count > 0 else 'badge-warning' }}">
+            {{ station.available_chargers_count }}/{{ station.total_chargers_count }} available
+          </span>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">
+          {% for conn in station.connector_types %}
+            <span class="badge badge-neutral">{{ conn }}</span>
+          {% endfor %}
+          {% for spd in station.charging_speeds %}
+            <span class="badge badge-info">{{ spd }}</span>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border-subtle);margin-top:12px;">
+          <div class="tabular-nums" style="font-size:13.5px;color:var(--text-secondary);">
+            {% if station.min_price_per_kwh %}
+              From <strong style="color:var(--text-primary);">&#8377;{{ "%.2f"|format(station.min_price_per_kwh) }}/kWh</strong>
+            {% endif %}
+            &middot; {{ station.operating_hours_label }}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <a href="{{ url_for('stations.station_detail', station_id=station.id) }}" class="btn btn-secondary btn-sm">Details</a>
+            <a href="{{ url_for('bookings.create_booking', station_id=station.id) }}" class="btn btn-primary btn-sm">Book Slot</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Benefits -->
+<section class="section">
+  <div class="container">
+    <div class="grid grid-2" style="align-items:center;gap:32px;">
+      <div>
+        <span class="eyebrow" style="margin-bottom:10px;">Why MINZA</span>
+        <h2 style="font-size:28px;margin-bottom:12px;">Built for reliability, price clarity, and zero wait anxiety.</h2>
+        <p style="color:var(--text-secondary);font-size:15px;margin:0 0 20px;">
+          Whether you commute daily in the city or drive intercity along NH-544, MINZA keeps charger specs, availability, and tariffs crystal clear before you arrive.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <i data-lucide="shield-check" style="color:var(--accent-hover);flex-shrink:0;margin-top:2px;"></i>
+            <div>
+              <strong style="font-size:14.5px;">Transaction-Safe Slot Locking</strong>
+              <div style="font-size:13.5px;color:var(--text-secondary);">Server-side overlap validation ensures two drivers can never reserve the same charger slot simultaneously.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <i data-lucide="indian-rupee" style="color:var(--accent-hover);flex-shrink:0;margin-top:2px;"></i>
+            <div>
+              <strong style="font-size:14.5px;">Upfront Estimated Cost</strong>
+              <div style="font-size:13.5px;color:var(--text-secondary);">Compare AC vs. DC fast-charging rates per kWh and view estimated session cost prior to confirming.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <i data-lucide="sliders" style="color:var(--accent-hover);flex-shrink:0;margin-top:2px;"></i>
+            <div>
+              <strong style="font-size:14.5px;">Operator Admin Control</strong>
+              <div style="font-size:13.5px;color:var(--text-secondary);">Station managers can adjust tariffs, mark maintenance windows, and oversee reservations from a dedicated console.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-padded" style="background:var(--bg-surface);">
+        <h3 style="font-size:18px;margin-bottom:8px;">Ready to reserve your next charge?</h3>
+        <p style="font-size:14px;color:var(--text-secondary);margin:0 0 20px;">
+          Create a free driver account to book charging slots, view your confirmation passes, and manage your charging history.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+            <a href="{{ url_for('stations.list_stations') }}" class="btn btn-secondary">Browse Stations</a>
+          {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Create Driver Account</a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Sign In</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Find EV Charging Stations – MINZA{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h1 class="page-title">Find Charging Stations</h1>
+        <span class="demo-pill">Sample Demo Network (Coimbatore)</span>
+      </div>
+      <p class="page-subtitle">Compare connector standards, charging speeds, availability, and per-kWh tariffs across {{ station_items|length }} matching hub(s).</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" id="use-location-btn" class="btn btn-secondary btn-sm">
+        <i data-lucide="navigation"></i>
+        {{ "Refresh My Location" if has_user_coords else "Use My Location" }}
+      </button>
+      {% if filters.q or filters.connector or filters.speed or filters.max_price or filters.available_only or has_user_coords %}
+        <a href="{{ url_for('stations.list_stations') }}" class="btn btn-ghost btn-sm">Reset Filters</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <form method="get" action="{{ url_for('stations.list_stations') }}" class="card filter-bar">
+    {% if has_user_coords %}
+      <input type="hidden" name="lat" value="{{ filters.lat }}">
+      <input type="hidden" name="lng" value="{{ filters.lng }}">
+    {% endif %}
+    <div class="filter-grid">
+      <div>
+        <label class="form-label" for="q">Search Station or Area</label>
+        <input id="q" name="q" type="text" class="form-control" value="{{ filters.q }}" placeholder="Name, road, or neighborhood...">
+      </div>
+
+      <div>
+        <label class="form-label" for="connector">Connector</label>
+        <select id="connector" name="connector" class="form-select">
+          <option value="">All Connectors</option>
+          {% for conn in all_connectors %}
+            <option value="{{ conn }}" {% if filters.connector == conn %}selected{% endif %}>{{ conn }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label" for="speed">Charging Speed</label>
+        <select id="speed" name="speed" class="form-select">
+          <option value="">All Speeds</option>
+          {% for spd in all_speeds %}
+            <option value="{{ spd }}" {% if filters.speed == spd %}selected{% endif %}>{{ spd }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label" for="max_price">Max Price (&#8377;/kWh)</label>
+        <input id="max_price" name="max_price" type="number" step="0.5" min="1" class="form-control" value="{{ filters.max_price }}" placeholder="e.g. 18">
+      </div>
+
+      <div>
+        <label class="form-label" for="sort">Sort By</label>
+        <select id="sort" name="sort" class="form-select">
+          <option value="recommended" {% if filters.sort == 'recommended' %}selected{% endif %}>Recommended</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="available_desc" {% if filters.sort == 'available_desc' %}selected{% endif %}>Most Available</option>
+          <option value="speed_desc" {% if filters.sort == 'speed_desc' %}selected{% endif %}>Fastest Output</option>
+          {% if has_user_coords %}
+            <option value="distance" {% if filters.sort == 'distance' %}selected{% endif %}>Nearest Distance</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Apply</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <label class="checkbox-row">
+        <input type="checkbox" name="available_only" value="1" {% if filters.available_only %}checked{% endif %} onchange="this.form.submit()">
+        <span>Show only stations with available chargers</span>
+      </label>
+      {% if has_user_coords %}
+        <span class="badge badge-info">Distance calculated from your coordinates</span>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- List + Interactive Map -->
+  <div class="stations-workspace">
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      {% if station_items %}
+        {% for item in station_items %}
+          {% set st = item.station %}
+          <div class="card card-padded card-hover">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+              <div>
+                <h2 style="font-size:17.5px;">
+                  <a href="{{ url_for('stations.station_detail', station_id=st.id) }}">{{ st.name }}</a>
+                </h2>
+                <p style="font-size:13.5px;color:var(--text-secondary);margin:4px 0 0;">
+                  {{ st.address }}, {{ st.city }}, {{ st.state }}
+                </p>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <span class="badge {{ 'badge-success' if st.available_chargers_count > 0 else ('badge-danger' if st.status != 'active' else 'badge-warning') }}">
+                  {{ st.availability_label }}
+                </span>
+                {% if item.distance_km is not none %}
+                  <div class="tabular-nums" style="font-size:12px;color:var(--accent-text);font-weight:600;margin-top:5px;">
+                    {{ item.distance_km }} km away
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">
+              {% for conn in st.connector_types %}
+                <span class="badge badge-neutral">{{ conn }}</span>
+              {% endfor %}
+              {% for spd in st.charging_speeds %}
+                <span class="badge badge-info">{{ spd }}</span>
+              {% endfor %}
+            </div>
+
+            <div class="grid grid-3" style="gap:10px;padding:12px;background:var(--bg-canvas);border-radius:var(--radius-md);margin-bottom:14px;font-size:13px;">
+              <div>
+                <div style="color:var(--text-muted);font-size:11.5px;font-weight:600;text-transform:uppercase;">Chargers</div>
+                <div class="tabular-nums" style="font-weight:600;">{{ st.available_chargers_count }} / {{ st.total_chargers_count }} free</div>
+              </div>
+              <div>
+                <div style="color:var(--text-muted);font-size:11.5px;font-weight:600;text-transform:uppercase;">Tariff Range</div>
+                <div class="tabular-nums" style="font-weight:600;">
+                  {% if st.min_price_per_kwh %}
+                    &#8377;{{ "%.2f"|format(st.min_price_per_kwh) }}{% if st.max_price_per_kwh != st.min_price_per_kwh %}–&#8377;{{ "%.2f"|format(st.max_price_per_kwh) }}{% endif %}/kWh
+                  {% else %}
+                    N/A
+                  {% endif %}
+                </div>
+              </div>
+              <div>
+                <div style="color:var(--text-muted);font-size:11.5px;font-weight:600;text-transform:uppercase;">Hours</div>
+                <div style="font-weight:600;">{{ st.operating_hours_label }}</div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <span class="tabular-nums" style="font-size:12.5px;color:var(--text-muted);">
+                Up to {{ st.max_power_kw|int }} kW output
+              </span>
+              <div style="display:flex;gap:8px;">
+                <a href="{{ url_for('stations.station_detail', station_id=st.id) }}" class="btn btn-secondary btn-sm">View Details</a>
+                <a href="{{ url_for('bookings.create_booking', station_id=st.id) }}" class="btn btn-primary btn-sm">Book Now</a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon"><i data-lucide="search-x"></i></div>
+          <h3 style="font-size:17px;margin-bottom:6px;">No charging stations match your filters</h3>
+          <p style="font-size:14px;color:var(--text-secondary);margin:0 0 18px;">Try clearing the maximum price filter or switching connector types.</p>
+          <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary btn-sm">Reset All Filters</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card map-panel">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13.5px;font-weight:600;">Interactive Map (OpenStreetMap)</span>
+        <span class="demo-pill">Demo Locations</span>
+      </div>
+      <div id="stations-map"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const stationsData = {{ map_stations|tojson }};
+    window.initMinzaDiscoveryMap("stations-map", stationsData);
+  });
+</script>
+{% endblock %}

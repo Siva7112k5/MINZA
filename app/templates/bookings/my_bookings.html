@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}My Bookings – MINZA{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Bookings</h1>
+      <p class="page-subtitle">Track upcoming reservations, review completed sessions, or cancel eligible slots.</p>
+    </div>
+    <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary">
+      <i data-lucide="plus"></i>
+      New Reservation
+    </a>
+  </div>
+
+  <div class="tabs">
+    <a href="{{ url_for('bookings.my_bookings', tab='all') }}" class="tab-link {% if active_tab == 'all' %}active{% endif %}">All ({{ counts.all }})</a>
+    <a href="{{ url_for('bookings.my_bookings', tab='upcoming') }}" class="tab-link {% if active_tab == 'upcoming' %}active{% endif %}">Upcoming ({{ counts.upcoming }})</a>
+    <a href="{{ url_for('bookings.my_bookings', tab='completed') }}" class="tab-link {% if active_tab == 'completed' %}active{% endif %}">Completed ({{ counts.completed }})</a>
+    <a href="{{ url_for('bookings.my_bookings', tab='cancelled') }}" class="tab-link {% if active_tab == 'cancelled' %}active{% endif %}">Cancelled ({{ counts.cancelled }})</a>
+  </div>
+
+  {% if bookings %}
+    <div class="card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Station</th>
+              <th>Charger</th>
+              <th>Date &amp; Time</th>
+              <th>Estimated Cost</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr>
+              <td class="tabular-nums" style="font-weight:600;">
+                <a href="{{ url_for('bookings.booking_confirmation', booking_reference=b.booking_reference) }}" style="color:var(--accent-text);">
+                  {{ b.booking_reference }}
+                </a>
+              </td>
+              <td>
+                <div style="font-weight:600;">{{ b.station.name }}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">{{ b.station.city }}</div>
+              </td>
+              <td>
+                <div>{{ b.charger.charger_name }}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">{{ b.charger.connector_type }} &middot; {{ b.charger.power_kw|int }} kW</div>
+              </td>
+              <td class="tabular-nums">
+                <div>{{ b.booking_date.strftime('%d %b %Y') }}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">{{ b.start_time.strftime('%H:%M') }} – {{ b.end_time.strftime('%H:%M') }}</div>
+              </td>
+              <td class="tabular-nums">
+                <div style="font-weight:600;">&#8377;{{ "%.2f"|format(b.estimated_cost) }}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">Estimate</div>
+              </td>
+              <td>
+                {% if b.booking_status == 'confirmed' %}
+                  <span class="badge badge-success">Confirmed</span>
+                {% elif b.booking_status == 'completed' %}
+                  <span class="badge badge-info">Completed</span>
+                {% elif b.booking_status == 'cancelled' %}
+                  <span class="badge badge-neutral">Cancelled</span>
+                {% else %}
+                  <span class="badge badge-warning">{{ b.booking_status|title }}</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex;gap:8px;align-items:center;">
+                  <a href="{{ url_for('bookings.booking_confirmation', booking_reference=b.booking_reference) }}" class="btn btn-secondary btn-sm">View</a>
+                  {% if b.can_be_cancelled(now_ist) %}
+                    <form method="post" action="{{ url_for('bookings.cancel_booking', booking_id=b.id) }}" style="margin:0;" data-confirm="Cancel reservation {{ b.booking_reference }} at {{ b.station.name }}?" data-confirm-title="Cancel Booking">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon"><i data-lucide="calendar"></i></div>
+      <h3 style="font-size:17px;margin-bottom:6px;">No {{ active_tab if active_tab != 'all' else '' }} bookings found</h3>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 18px;">Explore available Coimbatore stations to schedule your next charge.</p>
+      <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary btn-sm">Find Stations</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

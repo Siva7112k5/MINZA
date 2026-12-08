@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Station' if mode == 'edit' else 'Add Station' }} – MINZA Admin{% endblock %}
+
+{% block content %}
+<div class="container-narrow section-sm">
+  <div style="margin-bottom:14px;">
+    <a href="{{ url_for('admin.stations') }}" style="font-size:13.5px;color:var(--text-secondary);">&larr; Back to Stations</a>
+  </div>
+
+  <div class="card card-padded">
+    <h1 class="page-title" style="margin-bottom:18px;">{{ 'Edit Station: ' ~ station.name if mode == 'edit' else 'Add New Charging Station' }}</h1>
+
+    <form method="post" data-loading-form novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control", placeholder="e.g. MINZA Hub – RS Puram") }}
+        {% for err in form.name.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.address.label(class="form-label") }}
+        {{ form.address(class="form-control") }}
+        {% for err in form.address.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="grid grid-2" style="gap:14px;">
+        <div class="form-group">
+          {{ form.city.label(class="form-label") }}
+          {{ form.city(class="form-control") }}
+          {% for err in form.city.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.state.label(class="form-label") }}
+          {{ form.state(class="form-control") }}
+          {% for err in form.state.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="gap:14px;">
+        <div class="form-group">
+          {{ form.latitude.label(class="form-label") }}
+          {{ form.latitude(class="form-control", placeholder="11.0168") }}
+          {% for err in form.latitude.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.longitude.label(class="form-label") }}
+          {{ form.longitude(class="form-control", placeholder="76.9558") }}
+          {% for err in form.longitude.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.description.label(class="form-label") }}
+        {{ form.description(class="form-control", rows="3") }}
+        {% for err in form.description.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          {{ form.is_24_hours() }}
+          <span>Open 24 Hours</span>
+        </label>
+      </div>
+
+      <div class="grid grid-3" style="gap:14px;">
+        <div class="form-group">
+          {{ form.opening_time.label(class="form-label") }}
+          {{ form.opening_time(class="form-control", type="time") }}
+          {% for err in form.opening_time.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.closing_time.label(class="form-label") }}
+          {{ form.closing_time(class="form-control", type="time") }}
+          {% for err in form.closing_time.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.status.label(class="form-label") }}
+          {{ form.status(class="form-select") }}
+          {% for err in form.status.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+        <a href="{{ url_for('admin.stations') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">{{ 'Update Station' if mode == 'edit' else 'Create Station' }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

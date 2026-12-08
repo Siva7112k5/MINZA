@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ station.name }} – MINZA{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div style="margin-bottom:14px;">
+    <a href="{{ url_for('stations.list_stations') }}" style="font-size:13.5px;color:var(--text-secondary);font-weight:500;">&larr; Back to all stations</a>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+        <span class="badge {{ 'badge-success' if station.available_chargers_count > 0 else 'badge-warning' }}">
+          {{ station.availability_label }}
+        </span>
+        <span class="badge badge-neutral">{{ station.operating_hours_label }}</span>
+        {% if station.is_demo %}
+          <span class="demo-pill">Sample Demo Station</span>
+        {% endif %}
+      </div>
+      <h1 class="page-title">{{ station.name }}</h1>
+      <p class="page-subtitle">{{ station.address }}, {{ station.city }}, {{ station.state }}</p>
+    </div>
+    <a href="{{ url_for('bookings.create_booking', station_id=station.id) }}" class="btn btn-primary btn-lg">
+      <i data-lucide="calendar-plus"></i>
+      Book Charging Slot
+    </a>
+  </div>
+
+  <div class="split-layout">
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card card-padded">
+        <h2 style="font-size:17px;margin-bottom:8px;">About This Hub</h2>
+        <p style="font-size:14.5px;color:var(--text-secondary);margin:0 0 16px;">{{ station.description }}</p>
+
+        <div class="grid grid-3" style="gap:12px;padding-top:14px;border-top:1px solid var(--border-subtle);font-size:13.5px;">
+          <div>
+            <div style="color:var(--text-muted);font-size:12px;">Connectors</div>
+            <div style="font-weight:600;">{{ station.connector_types|join(', ') or 'None' }}</div>
+          </div>
+          <div>
+            <div style="color:var(--text-muted);font-size:12px;">Max Output</div>
+            <div class="tabular-nums" style="font-weight:600;">{{ station.max_power_kw|int }} kW</div>
+          </div>
+          <div>
+            <div style="color:var(--text-muted);font-size:12px;">Tariff From</div>
+            <div class="tabular-nums" style="font-weight:600;">
+              {% if station.min_price_per_kwh %}&#8377;{{ "%.2f"|format(station.min_price_per_kwh) }}/kWh{% else %}N/A{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charger Specifications -->
+      <div class="card">
+        <div style="padding:18px 20px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="font-size:17px;">Chargers &amp; Specifications ({{ station.total_chargers_count }})</h2>
+          <span style="font-size:12.5px;color:var(--text-muted);">Prices shown per kWh</span>
+        </div>
+
+        {% if station.chargers %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Charger Bay</th>
+                  <th>Connector</th>
+                  <th>Speed / Power</th>
+                  <th>Price / kWh</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for charger in station.chargers %}
+                <tr>
+                  <td style="font-weight:600;">{{ charger.charger_name }}</td>
+                  <td><span class="badge badge-neutral">{{ charger.connector_type }}</span></td>
+                  <td>
+                    <div>{{ charger.charging_speed }}</div>
+                    <div class="tabular-nums" style="font-size:12px;color:var(--text-muted);">{{ charger.power_kw|int if charger.power_kw == charger.power_kw|int else charger.power_kw }} kW</div>
+                  </td>
+                  <td class="tabular-nums" style="font-weight:600;">&#8377;{{ "%.2f"|format(charger.price_per_kwh) }}</td>
+                  <td>
+                    {% if charger.availability_status == 'available' %}
+                      <span class="badge badge-success">Available</span>
+                    {% elif charger.availability_status == 'occupied' %}
+                      <span class="badge badge-warning">Occupied</span>
+                    {% else %}
+                      <span class="badge badge-danger">{{ charger.availability_status|title }}</span>
+                    {% endif %}
+                  </td>
+                  <td style="text-align:right;">
+                    {% if station.status == 'active' and charger.availability_status == 'available' %}
+                      <a href="{{ url_for('bookings.create_booking', station_id=station.id, charger_id=charger.id) }}" class="btn btn-primary btn-sm">Reserve</a>
+                    {% else %}
+                      <button type="button" class="btn btn-secondary btn-sm" disabled>Unavailable</button>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div style="padding:28px;text-align:center;color:var(--text-secondary);">No chargers configured at this station yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Map + Slot Preview -->
+    <div style="display:flex;flex-direction:column;gap:18px;">
+      <div class="card card-padded">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="font-size:16px;">Station Location</h2>
+          <span class="tabular-nums" style="font-size:12px;color:var(--text-muted);">{{ "%.4f"|format(station.latitude) }}, {{ "%.4f"|format(station.longitude) }}</span>
+        </div>
+        <div id="station-detail-map"></div>
+      </div>
+
+      <div class="card card-padded">
+        <h3 style="font-size:16px;margin-bottom:6px;">Quick Slot Booking</h3>
+        <p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">
+          Select a charger and time slot on {{ today_iso }} or any upcoming date with instant overlap protection.
+        </p>
+        <a href="{{ url_for('bookings.create_booking', station_id=station.id) }}" class="btn btn-dark" style="width:100%;">
+          Open Interactive Slot Selector &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const stationObj = {{ map_station|tojson }};
+    window.initMinzaSingleMap("station-detail-map", stationObj);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Create Account – MINZA{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="card auth-card">
+    <div style="margin-bottom:22px;">
+      <h1 style="font-size:23px;margin-bottom:6px;">Create your MINZA account</h1>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0;">Discover stations and reserve EV charging slots in seconds.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.register') }}" data-loading-form novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.full_name.label(class="form-label") }}
+        {{ form.full_name(class="form-control", placeholder="e.g. Karthik Subramanian", autocomplete="name") }}
+        {% for err in form.full_name.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control", type="email", placeholder="you@example.com", autocomplete="email") }}
+        {% for err in form.email.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.phone.label(class="form-label") }}
+        {{ form.phone(class="form-control", placeholder="+91 98422 12345", autocomplete="tel") }}
+        {% for err in form.phone.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label(class="form-label") }}
+        {{ form.password(class="form-control", placeholder="Minimum 8 characters", autocomplete="new-password") }}
+        {% for err in form.password.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.confirm_password.label(class="form-label") }}
+        {{ form.confirm_password(class="form-control", placeholder="Re-enter password", autocomplete="new-password") }}
+        {% for err in form.confirm_password.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Create Account</button>
+    </form>
+
+    <p style="text-align:center;font-size:13.5px;color:var(--text-secondary);margin:18px 0 0;">
+      Already have an account? <a href="{{ url_for('auth.login') }}" style="color:var(--accent-text);font-weight:600;">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ booking.booking_reference }} – MINZA{% endblock %}
+
+{% block content %}
+<div class="container-narrow section-sm">
+  <div class="card card-padded">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--border-subtle);">
+      <div>
+        <span class="badge {{ 'badge-success' if booking.booking_status == 'confirmed' else ('badge-neutral' if booking.booking_status == 'cancelled' else 'badge-info') }}" style="margin-bottom:8px;">
+          Status: {{ booking.booking_status|title }}
+        </span>
+        <h1 style="font-size:24px;">Reservation Confirmation</h1>
+        <p style="font-size:14px;color:var(--text-secondary);margin:4px 0 0;">
+          Reference: <strong class="tabular-nums" style="color:var(--text-primary);">{{ booking.booking_reference }}</strong>
+        </p>
+      </div>
+      <a href="{{ url_for('bookings.my_bookings') }}" class="btn btn-secondary btn-sm">All My Bookings</a>
+    </div>
+
+    <div class="grid grid-2" style="gap:18px;padding:20px 0;border-bottom:1px solid var(--border-subtle);">
+      <div>
+        <div style="font-size:12px;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Charging Station</div>
+        <div style="font-weight:600;font-size:15.5px;margin-top:4px;">{{ booking.station.name }}</div>
+        <div style="font-size:13.5px;color:var(--text-secondary);">{{ booking.station.address }}, {{ booking.station.city }}</div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Charger Unit</div>
+        <div style="font-weight:600;font-size:15.5px;margin-top:4px;">{{ booking.charger.charger_name }}</div>
+        <div style="font-size:13.5px;color:var(--text-secondary);">
+          {{ booking.charger.connector_type }} &middot; {{ booking.charger.charging_speed }} ({{ booking.charger.power_kw|int }} kW)
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Date &amp; Reserved Window</div>
+        <div class="tabular-nums" style="font-weight:600;font-size:15.5px;margin-top:4px;">{{ booking.booking_date.strftime('%A, %d %b %Y') }}</div>
+        <div class="tabular-nums" style="font-size:13.5px;color:var(--text-secondary);">
+          {{ booking.start_time.strftime('%H:%M') }} – {{ booking.end_time.strftime('%H:%M') }} IST ({{ booking.duration_minutes }} mins)
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Estimated Cost (Estimate Only)</div>
+        <div class="tabular-nums" style="font-weight:700;font-size:20px;color:var(--accent-hover);margin-top:4px;">
+          &#8377;{{ "%.2f"|format(booking.estimated_cost) }}
+        </div>
+        <div class="tabular-nums" style="font-size:12.5px;color:var(--text-muted);">
+          Tariff: &#8377;{{ "%.2f"|format(booking.charger.price_per_kwh) }}/kWh
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:18px;">
+      <a href="{{ url_for('stations.station_detail', station_id=booking.station.id) }}" class="btn btn-secondary">View Station Details</a>
+
+      <div style="display:flex;gap:10px;">
+        {% if booking.can_be_cancelled() %}
+          <form method="post" action="{{ url_for('bookings.cancel_booking', booking_id=booking.id) }}" data-confirm="Are you sure you want to cancel booking {{ booking.booking_reference }}?" data-confirm-title="Cancel Reservation">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Cancel Reservation</button>
+          </form>
+        {% endif %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Manage Chargers &amp; Pricing – MINZA Admin{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Manage Chargers &amp; Pricing</h1>
+      <p class="page-subtitle">Update availability status and per-kWh tariffs in real time.</p>
+    </div>
+    <form method="get" action="{{ url_for('admin.chargers') }}" style="display:flex;gap:8px;align-items:center;">
+      <select name="station_id" class="form-select" onchange="this.form.submit()">
+        <option value="">All Stations</option>
+        {% for st in stations %}
+          <option value="{{ st.id }}" {% if selected_station_id == st.id %}selected{% endif %}>{{ st.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Charger</th>
+            <th>Station</th>
+            <th>Specs</th>
+            <th>Quick Availability &amp; Tariff (&#8377;/kWh)</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in chargers %}
+          <tr>
+            <td style="font-weight:600;">{{ c.charger_name }}</td>
+            <td>{{ c.station.name }}</td>
+            <td>
+              <span class="badge badge-neutral">{{ c.connector_type }}</span>
+              <span class="tabular-nums" style="font-size:12.5px;color:var(--text-secondary);margin-left:4px;">{{ c.power_kw|int }} kW</span>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.quick_update_charger', charger_id=c.id) }}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="availability_status" class="form-select" style="width:auto;padding:5px 8px;font-size:13px;">
+                  {% for status_opt in ['available', 'occupied', 'maintenance', 'offline'] %}
+                    <option value="{{ status_opt }}" {% if c.availability_status == status_opt %}selected{% endif %}>{{ status_opt|title }}</option>
+                  {% endfor %}
+                </select>
+                <input type="number" step="0.10" min="1" max="200" name="price_per_kwh" value="{{ "%.2f"|format(c.price_per_kwh) }}" class="form-control tabular-nums" style="width:90px;padding:5px 8px;font-size:13px;">
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+              </form>
+            </td>
+            <td style="text-align:right;">
+              <div style="display:inline-flex;gap:6px;">
+                <a href="{{ url_for('admin.edit_charger', charger_id=c.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('admin.delete_charger', charger_id=c.id) }}" style="margin:0;" data-confirm="Remove charger '{{ c.charger_name }}'?" data-confirm-title="Delete Charger">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

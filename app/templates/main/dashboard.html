@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – MINZA{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Welcome back, {{ current_user.full_name }}</h1>
+      <p class="page-subtitle">Manage your upcoming EV charging reservations and discover nearby stations.</p>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <a href="{{ url_for('bookings.my_bookings') }}" class="btn btn-secondary">My Bookings</a>
+      <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary">
+        <i data-lucide="plus"></i>
+        Book New Slot
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Search -->
+  <div class="card card-padded" style="margin-bottom:24px;">
+    <form action="{{ url_for('stations.list_stations') }}" method="get" style="display:flex;gap:12px;flex-wrap:wrap;">
+      <input type="text" name="q" class="form-control" style="flex:1;min-width:220px;" placeholder="Quick search Coimbatore stations by name or road (e.g., Peelamedu, Brookefields, CCS2)...">
+      <button type="submit" class="btn btn-dark">
+        <i data-lucide="search"></i>
+        Search Stations
+      </button>
+    </form>
+  </div>
+
+  <!-- KPI Summary -->
+  <div class="grid grid-3" style="margin-bottom:28px;">
+    <div class="card metric-card">
+      <div class="metric-label">Total Bookings</div>
+      <div class="metric-value tabular-nums">{{ total_bookings }}</div>
+      <div class="metric-sub">All reservations on your account</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Upcoming Bookings</div>
+      <div class="metric-value tabular-nums" style="color:var(--accent-hover);">{{ upcoming_count }}</div>
+      <div class="metric-sub">Confirmed future charging slots</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Completed Sessions</div>
+      <div class="metric-value tabular-nums">{{ completed_count }}</div>
+      <div class="metric-sub">Finished charging reservations</div>
+    </div>
+  </div>
+
+  <div class="split-layout">
+    <!-- Recent Booking Activity -->
+    <div class="card">
+      <div style="padding:18px 20px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:17px;">Recent Booking Activity</h2>
+        <a href="{{ url_for('bookings.my_bookings') }}" style="font-size:13px;font-weight:600;color:var(--accent-text);">View all &rarr;</a>
+      </div>
+
+      {% if recent_bookings %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Station &amp; Charger</th>
+                <th>Schedule</th>
+                <th>Estimate</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in recent_bookings %}
+              <tr>
+                <td class="tabular-nums" style="font-weight:600;">
+                  <a href="{{ url_for('bookings.booking_confirmation', booking_reference=b.booking_reference) }}" style="color:var(--accent-text);">
+                    {{ b.booking_reference }}
+                  </a>
+                </td>
+                <td>
+                  <div style="font-weight:600;">{{ b.station.name }}</div>
+                  <div style="font-size:12.5px;color:var(--text-muted);">{{ b.charger.charger_name }} &middot; {{ b.charger.connector_type }}</div>
+                </td>
+                <td class="tabular-nums">
+                  <div>{{ b.booking_date.strftime('%d %b %Y') }}</div>
+                  <div style="font-size:12.5px;color:var(--text-muted);">{{ b.start_time.strftime('%H:%M') }} – {{ b.end_time.strftime('%H:%M') }}</div>
+                </td>
+                <td class="tabular-nums">&#8377;{{ "%.2f"|format(b.estimated_cost) }}</td>
+                <td>
+                  {% if b.booking_status == 'confirmed' %}
+                    <span class="badge badge-success">Confirmed</span>
+                  {% elif b.booking_status == 'completed' %}
+                    <span class="badge badge-info">Completed</span>
+                  {% elif b.booking_status == 'cancelled' %}
+                    <span class="badge badge-neutral">Cancelled</span>
+                  {% else %}
+                    <span class="badge badge-warning">{{ b.booking_status|title }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="padding:36px 20px;text-align:center;">
+          <p style="color:var(--text-secondary);font-size:14px;margin:0 0 14px;">You haven't reserved a charging slot yet.</p>
+          <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary btn-sm">Find a Station</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Recommended Stations -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:17px;">Recommended Stations</h2>
+        <span class="demo-pill">Sample Data</span>
+      </div>
+      {% for st in recommended_stations %}
+        <div class="card card-padded">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <h3 style="font-size:15.5px;">{{ st.name }}</h3>
+              <p style="font-size:13px;color:var(--text-muted);margin:3px 0 8px;">{{ st.address }}</p>
+            </div>
+            <span class="badge {{ 'badge-success' if st.available_chargers_count > 0 else 'badge-warning' }}">
+              {{ st.available_chargers_count }}/{{ st.total_chargers_count }} free
+            </span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+            <span class="tabular-nums" style="color:var(--text-secondary);">
+              {% if st.min_price_per_kwh %}From &#8377;{{ "%.2f"|format(st.min_price_per_kwh) }}/kWh{% endif %}
+            </span>
+            <div style="display:flex;gap:8px;">
+              <a href="{{ url_for('stations.station_detail', station_id=st.id) }}" class="btn btn-secondary btn-sm">Details</a>
+              <a href="{{ url_for('bookings.create_booking', station_id=st.id) }}" class="btn btn-primary btn-sm">Book</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

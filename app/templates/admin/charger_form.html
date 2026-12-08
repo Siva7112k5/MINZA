@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Charger' if mode == 'edit' else 'Add Charger' }} – MINZA Admin{% endblock %}
+
+{% block content %}
+<div class="container-narrow section-sm">
+  <div style="margin-bottom:14px;">
+    <a href="{{ url_for('admin.chargers', station_id=station.id) }}" style="font-size:13.5px;color:var(--text-secondary);">&larr; Back to Chargers</a>
+  </div>
+
+  <div class="card card-padded">
+    <h1 class="page-title" style="margin-bottom:6px;">{{ 'Edit Charger' if mode == 'edit' else 'Add Charger' }}</h1>
+    <p class="page-subtitle" style="margin-bottom:18px;">Station: {{ station.name }}</p>
+
+    <form method="post" data-loading-form novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.charger_name.label(class="form-label") }}
+        {{ form.charger_name(class="form-control", placeholder="e.g. DC-BAY-01") }}
+        {% for err in form.charger_name.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="grid grid-2" style="gap:14px;">
+        <div class="form-group">
+          {{ form.connector_type.label(class="form-label") }}
+          {{ form.connector_type(class="form-select") }}
+          {% for err in form.connector_type.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.charging_speed.label(class="form-label") }}
+          {{ form.charging_speed(class="form-select") }}
+          {% for err in form.charging_speed.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="grid grid-3" style="gap:14px;">
+        <div class="form-group">
+          {{ form.power_kw.label(class="form-label") }}
+          {{ form.power_kw(class="form-control", placeholder="60") }}
+          {% for err in form.power_kw.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.price_per_kwh.label(class="form-label") }}
+          {{ form.price_per_kwh(class="form-control", placeholder="18.50") }}
+          {% for err in form.price_per_kwh.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          {{ form.availability_status.label(class="form-label") }}
+          {{ form.availability_status(class="form-select") }}
+          {% for err in form.availability_status.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+        <a href="{{ url_for('admin.chargers', station_id=station.id) }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Charger</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

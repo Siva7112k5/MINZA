@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Manage Stations – MINZA Admin{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Manage Charging Stations</h1>
+      <p class="page-subtitle">Add, update, or safely remove charging hub locations.</p>
+    </div>
+    <a href="{{ url_for('admin.create_station') }}" class="btn btn-primary">
+      <i data-lucide="plus"></i>
+      Add New Station
+    </a>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Station</th>
+            <th>City</th>
+            <th>Hours</th>
+            <th>Chargers</th>
+            <th>Status</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in stations %}
+          <tr>
+            <td>
+              <div style="font-weight:600;">{{ st.name }}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">{{ st.address }}</div>
+            </td>
+            <td>{{ st.city }}</td>
+            <td style="font-size:13px;">{{ st.operating_hours_label }}</td>
+            <td class="tabular-nums">
+              <a href="{{ url_for('admin.chargers', station_id=st.id) }}" style="color:var(--accent-text);font-weight:600;">
+                {{ st.available_chargers_count }}/{{ st.total_chargers_count }} free
+              </a>
+            </td>
+            <td>
+              <span class="badge {{ 'badge-success' if st.status == 'active' else ('badge-warning' if st.status == 'maintenance' else 'badge-neutral') }}">
+                {{ st.status|title }}
+              </span>
+            </td>
+            <td style="text-align:right;">
+              <div style="display:inline-flex;gap:6px;">
+                <a href="{{ url_for('admin.create_charger', station_id=st.id) }}" class="btn btn-secondary btn-sm">+ Charger</a>
+                <a href="{{ url_for('admin.edit_station', station_id=st.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('admin.delete_station', station_id=st.id) }}" style="margin:0;" data-confirm="Delete station '{{ st.name }}'? Stations with active bookings cannot be deleted." data-confirm-title="Delete Station">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

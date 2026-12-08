@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Book Slot – {{ station.name }} – MINZA{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div style="margin-bottom:14px;">
+    <a href="{{ url_for('stations.station_detail', station_id=station.id) }}" style="font-size:13.5px;color:var(--text-secondary);font-weight:500;">&larr; Back to {{ station.name }}</a>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Reserve Charging Slot</h1>
+      <p class="page-subtitle">{{ station.name }} &middot; {{ station.address }}</p>
+    </div>
+    <span class="badge badge-neutral">{{ station.operating_hours_label }}</span>
+  </div>
+
+  <div class="split-layout">
+    <div class="card card-padded">
+      <form id="booking-form" method="post" action="{{ url_for('bookings.create_booking', station_id=station.id) }}" data-loading-form novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+          {{ form.charger_id.label(class="form-label") }}
+          {{ form.charger_id(class="form-select", id="charger_id") }}
+          {% for err in form.charger_id.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="grid grid-2" style="gap:14px;">
+          <div class="form-group">
+            {{ form.booking_date.label(class="form-label") }}
+            {{ form.booking_date(class="form-control", id="booking_date", type="date", min=today_iso) }}
+            {% for err in form.booking_date.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+          </div>
+
+          <div class="form-group">
+            {{ form.duration_minutes.label(class="form-label") }}
+            {{ form.duration_minutes(class="form-select", id="duration_minutes") }}
+            {% for err in form.duration_minutes.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <label class="form-label" style="margin:0;" for="start_time">Available Start Time Slots (IST)</label>
+            <span id="slots-loading-status" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+
+          <!-- Hidden/synced select for clean WTForms submission & accessibility -->
+          <div style="margin-bottom:10px;">
+            {{ form.start_time(class="form-select", id="start_time") }}
+          </div>
+
+          <div id="slot-chip-grid" class="slot-grid" aria-label="Interactive time slots">
+            {% for slot in initial_slots %}
+              <button
+                type="button"
+                class="slot-chip {% if form.start_time.data == slot.time %}selected{% endif %}"
+                data-slot-time="{{ slot.time }}"
+                {% if not slot.available %}disabled title="{{ slot.reason }}"{% endif %}>
+                {{ slot.time }}{% if not slot.available %} ({{ slot.reason }}){% endif %}
+              </button>
+            {% endfor %}
+          </div>
+          {% for err in form.start_time.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;">
+          <i data-lucide="check-circle"></i>
+          Confirm Reservation
+        </button>
+      </form>
+    </div>
+
+    <!-- Estimate Summary -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card card-padded">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="font-size:17px;">Estimated Session Cost</h2>
+          <span class="badge badge-info">Estimate Only</span>
+        </div>
+
+        <div style="padding:14px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:var(--radius-md);margin-bottom:14px;">
+          <div style="font-size:12.5px;color:var(--text-muted);">Estimated Total</div>
+          <div id="est-cost-display" class="tabular-nums" style="font-size:30px;font-weight:700;color:var(--text-primary);margin-top:2px;">
+            &#8377;{{ "%.2f"|format(initial_est_cost) }}
+          </div>
+          <div id="est-kwh-display" class="tabular-nums" style="font-size:13px;color:var(--text-secondary);margin-top:4px;">
+            Approx. {{ initial_est_kwh }} kWh energy delivered (at 85% avg. rate)
+          </div>
+        </div>
+
+        <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
+          <li>No online payment is charged on this reservation.</li>
+          <li>Final billing at the station reflects actual kWh metered.</li>
+          <li>Server-side overlap locking prevents double bookings.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const stationId = {{ station.id }};
+  const chargerEl = document.getElementById("charger_id");
+  const dateEl = document.getElementById("booking_date");
+  const durationEl = document.getElementById("duration_minutes");
+  const startTimeEl = document.getElementById("start_time");
+  const chipGrid = document.getElementById("slot-chip-grid");
+  const statusEl = document.getElementById("slots-loading-status");
+  const estCostEl = document.getElementById("est-cost-display");
+  const estKwhEl = document.getElementById("est-kwh-display");
+
+  function bindChipClicks() {
+    chipGrid.querySelectorAll(".slot-chip:not(:disabled)").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chipGrid.querySelectorAll(".slot-chip").forEach((c) => c.classList.remove("selected"));
+        chip.classList.add("selected");
+        startTimeEl.value = chip.dataset.slotTime;
+      });
+    });
+  }
+
+  async function refreshSlots() {
+    const params = new URLSearchParams({
+      station_id: stationId,
+      charger_id: chargerEl.value,
+      date: dateEl.value,
+      duration: durationEl.value,
+    });
+    statusEl.textContent = "Checking availability...";
+    try {
+      const resp = await fetch(`/bookings/api/slots?${params.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok || data.error) {
+        statusEl.textContent = data.error || "Unable to load slots";
+        chipGrid.innerHTML = `<div style="grid-column:1/-1;font-size:13px;color:var(--danger-text);">${data.error || "No slots available"}</div>`;
+        return;
+      }
+
+      estCostEl.innerHTML = `&#8377;${Number(data.estimated_cost).toFixed(2)}`;
+      estKwhEl.textContent = `Approx. ${data.estimated_kwh} kWh energy delivered (at ₹${data.price_per_kwh.toFixed(2)}/kWh)`;
+
+      chipGrid.innerHTML = "";
+      let firstAvailable = null;
+      data.slots.forEach((slot) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "slot-chip";
+        btn.dataset.slotTime = slot.time;
+        if (!slot.available) {
+          btn.disabled = true;
+          btn.title = slot.reason || "Unavailable";
+          btn.textContent = `${slot.time} (${slot.reason || "Booked"})`;
+        } else {
+          btn.textContent = slot.time;
+          if (!firstAvailable) firstAvailable = slot.time;
+        }
+        chipGrid.appendChild(btn);
+      });
+
+      if (firstAvailable) {
+        startTimeEl.value = firstAvailable;
+        const firstBtn = chipGrid.querySelector(`.slot-chip[data-slot-time="${firstAvailable}"]`);
+        if (firstBtn) firstBtn.classList.add("selected");
+      }
+      statusEl.textContent = `${data.slots.filter((s) => s.available).length} slot(s) open`;
+      bindChipClicks();
+    } catch (_err) {
+      statusEl.textContent = "Failed to refresh slots.";
+    }
+  }
+
+  bindChipClicks();
+  startTimeEl.addEventListener("change", () => {
+    chipGrid.querySelectorAll(".slot-chip").forEach((c) => {
+      c.classList.toggle("selected", c.dataset.slotTime === startTimeEl.value);
+    });
+  });
+
+  [chargerEl, dateEl, durationEl].forEach((el) => {
+    el.addEventListener("change", refreshSlots);
+  });
+
+  // Initial sync to highlight first open slot cleanly
+  refreshSlots();
+});
+</script>
+{% endblock %}

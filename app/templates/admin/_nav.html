@@ -1,0 +1,7 @@
+<div class="admin-subnav" aria-label="Admin navigation">
+  <a href="{{ url_for('admin.dashboard') }}" class="tab-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Overview &amp; Reports</a>
+  <a href="{{ url_for('admin.stations') }}" class="tab-link {% if request.endpoint in ['admin.stations', 'admin.create_station', 'admin.edit_station'] %}active{% endif %}">Stations</a>
+  <a href="{{ url_for('admin.chargers') }}" class="tab-link {% if request.endpoint in ['admin.chargers', 'admin.create_charger', 'admin.edit_charger'] %}active{% endif %}">Chargers &amp; Pricing</a>
+  <a href="{{ url_for('admin.bookings') }}" class="tab-link {% if request.endpoint == 'admin.bookings' %}active{% endif %}">Bookings</a>
+  <a href="{{ url_for('admin.users') }}" class="tab-link {% if request.endpoint == 'admin.users' %}active{% endif %}">Users</a>
+</div>

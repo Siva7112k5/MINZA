@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden – MINZA{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="card card-padded auth-card" style="text-align:center;">
+    <span class="badge badge-danger" style="margin-bottom:14px;">403 · Access Restricted</span>
+    <h1 style="font-size:24px;margin-bottom:8px;">You don't have permission to view this page.</h1>
+    <p style="color:var(--text-secondary);font-size:14px;margin:0 0 22px;">
+      This area is restricted to authorized administrators or the booking owner.
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Back to Home</a>
+      <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary">Find Stations</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – MINZA{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Operator &amp; Admin Console</h1>
+      <p class="page-subtitle">Manage stations, charger tariffs, user accounts, reservations, and operational reports.</p>
+    </div>
+    <a href="{{ url_for('admin.create_station') }}" class="btn btn-primary">
+      <i data-lucide="plus"></i>
+      Add Station
+    </a>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <!-- KPI Cards -->
+  <div class="grid grid-4" style="margin-bottom:24px;">
+    <div class="card metric-card">
+      <div class="metric-label">Stations</div>
+      <div class="metric-value tabular-nums">{{ metrics.active_stations }} / {{ metrics.total_stations }}</div>
+      <div class="metric-sub">Active out of total hubs</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Chargers Available</div>
+      <div class="metric-value tabular-nums" style="color:var(--accent-hover);">{{ metrics.available_chargers }} / {{ metrics.total_chargers }}</div>
+      <div class="metric-sub">Units ready for booking</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Total Bookings</div>
+      <div class="metric-value tabular-nums">{{ metrics.total_bookings }}</div>
+      <div class="metric-sub">{{ metrics.confirmed_bookings }} confirmed &middot; {{ metrics.completed_bookings }} completed</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Est. Reservation Value</div>
+      <div class="metric-value tabular-nums">&#8377;{{ "%.2f"|format(metrics.est_revenue) }}</div>
+      <div class="metric-sub">{{ metrics.total_users }} registered user(s)</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:24px;">
+    <!-- Connector Report -->
+    <div class="card">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border-subtle);">
+        <h2 style="font-size:16px;">Connector Distribution &amp; Avg. Tariff</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Connector Type</th>
+              <th>Units</th>
+              <th>Avg. Price / kWh</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for conn, count, avg_price in connector_report %}
+            <tr>
+              <td style="font-weight:600;">{{ conn }}</td>
+              <td class="tabular-nums">{{ count }}</td>
+              <td class="tabular-nums">&#8377;{{ "%.2f"|format(avg_price or 0) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Station Booking Report -->
+    <div class="card">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border-subtle);">
+        <h2 style="font-size:16px;">Top Stations by Reservation Volume</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>Bookings</th>
+              <th>Est. Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sid, sname, bcount, est_total in station_report %}
+            <tr>
+              <td style="font-weight:600;">{{ sname }}</td>
+              <td class="tabular-nums">{{ bcount }}</td>
+              <td class="tabular-nums">&#8377;{{ "%.2f"|format(est_total or 0) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Bookings -->
+  <div class="card">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="font-size:16px;">Latest Reservations</h2>
+      <a href="{{ url_for('admin.bookings') }}" style="font-size:13px;font-weight:600;color:var(--accent-text);">Manage all &rarr;</a>
+    </div>
+    {% if recent_bookings %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Driver</th>
+              <th>Station &amp; Charger</th>
+              <th>Schedule</th>
+              <th>Estimate</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in recent_bookings %}
+            <tr>
+              <td class="tabular-nums" style="font-weight:600;">{{ b.booking_reference }}</td>
+              <td>
+                <div style="font-weight:600;">{{ b.user.full_name }}</div>
+                <div style="font-size:12px;color:var(--text-muted);">{{ b.user.email }}</div>
+              </td>
+              <td>
+                <div>{{ b.station.name }}</div>
+                <div style="font-size:12px;color:var(--text-muted);">{{ b.charger.charger_name }}</div>
+              </td>
+              <td class="tabular-nums">{{ b.booking_date.strftime('%d %b %Y') }} &middot; {{ b.start_time.strftime('%H:%M') }}</td>
+              <td class="tabular-nums">&#8377;{{ "%.2f"|format(b.estimated_cost) }}</td>
+              <td><span class="badge badge-neutral">{{ b.booking_status|title }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="padding:28px;text-align:center;color:var(--text-secondary);">No reservations recorded yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

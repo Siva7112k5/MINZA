@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Manage Bookings – MINZA Admin{% endblock %}
+
+{% block content %}
+<div class="container section-sm">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Manage Bookings</h1>
+      <p class="page-subtitle">Oversee customer charging reservations and update session statuses.</p>
+    </div>
+  </div>
+
+  {% include "admin/_nav.html" %}
+
+  <div class="tabs">
+    <a href="{{ url_for('admin.bookings') }}" class="tab-link {% if not status_filter %}active{% endif %}">All</a>
+    {% for st in valid_statuses %}
+      <a href="{{ url_for('admin.bookings', status=st) }}" class="tab-link {% if status_filter == st %}active{% endif %}">{{ st.replace('_', ' ')|title }}</a>
+    {% endfor %}
+  </div>
+
+  {% if bookings %}
+    <div class="card">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Customer</th>
+              <th>Station &amp; Charger</th>
+              <th>Date &amp; Window</th>
+              <th>Estimate</th>
+              <th>Status Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr>
+              <td class="tabular-nums" style="font-weight:600;">{{ b.booking_reference }}</td>
+              <td>
+                <div style="font-weight:600;">{{ b.user.full_name }}</div>
+                <div style="font-size:12px;color:var(--text-muted);">{{ b.user.email }}</div>
+              </td>
+              <td>
+                <div>{{ b.station.name }}</div>
+                <div style="font-size:12px;color:var(--text-muted);">{{ b.charger.charger_name }} ({{ b.charger.connector_type }})</div>
+              </td>
+              <td class="tabular-nums">
+                <div>{{ b.booking_date.strftime('%d %b %Y') }}</div>
+                <div style="font-size:12px;color:var(--text-muted);">{{ b.start_time.strftime('%H:%M') }} – {{ b.end_time.strftime('%H:%M') }}</div>
+              </td>
+              <td class="tabular-nums">&#8377;{{ "%.2f"|format(b.estimated_cost) }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin.update_booking_status', booking_id=b.id) }}" style="display:flex;gap:6px;align-items:center;margin:0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="booking_status" class="form-select" style="width:auto;padding:5px 8px;font-size:13px;">
+                    {% for st in valid_statuses %}
+                      <option value="{{ st }}" {% if b.booking_status == st %}selected{% endif %}>{{ st.replace('_', ' ')|title }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3 style="font-size:17px;">No bookings match this filter</h3>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

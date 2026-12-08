@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}404 Not Found – MINZA{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="card card-padded auth-card" style="text-align:center;">
+    <span class="badge badge-neutral" style="margin-bottom:14px;">404 · Not Found</span>
+    <h1 style="font-size:24px;margin-bottom:8px;">Page or station not found.</h1>
+    <p style="color:var(--text-secondary);font-size:14px;margin:0 0 22px;">
+      The page you requested may have moved or does not exist.
+    </p>
+    <a href="{{ url_for('stations.list_stations') }}" class="btn btn-primary">Explore Charging Stations</a>
+  </div>
+</div>
+{% endblock %}
