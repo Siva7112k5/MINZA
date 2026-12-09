@@ -12,11 +12,29 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
+def _clean_env(name: str) -> str | None:
+    """Read an environment variable and strip accidental whitespace or wrapping quotes."""
+    val = os.environ.get(name)
+    if val is None:
+        return None
+    cleaned = val.strip()
+    if len(cleaned) >= 2 and (
+        (cleaned[0] == '"' and cleaned[-1] == '"')
+        or (cleaned[0] == "'" and cleaned[-1] == "'")
+    ):
+        cleaned = cleaned[1:-1].strip()
+    return cleaned or None
+
+
 def _normalize_database_url(raw_url: str | None) -> tuple[str | None, bool]:
     """Normalize provider database URLs and extract TLS intent for PyMySQL."""
     if not raw_url:
         return None, False
     url = raw_url.strip()
+    if len(url) >= 2 and (
+        (url[0] == '"' and url[-1] == '"') or (url[0] == "'" and url[-1] == "'")
+    ):
+        url = url[1:-1].strip()
     if url.startswith("mysql://"):
         url = "mysql+pymysql://" + url[len("mysql://") :]
 
@@ -112,8 +130,8 @@ class ProductionConfig(BaseConfig):
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
 
-    SECRET_KEY = os.environ.get("SECRET_KEY")
-    _prod_url, _prod_ssl = _normalize_database_url(os.environ.get("DATABASE_URL"))
+    SECRET_KEY = _clean_env("SECRET_KEY")
+    _prod_url, _prod_ssl = _normalize_database_url(_clean_env("DATABASE_URL"))
     SQLALCHEMY_DATABASE_URI = _prod_url
     SQLALCHEMY_ENGINE_OPTIONS = (
         _build_engine_options(SQLALCHEMY_DATABASE_URI, _prod_ssl)
