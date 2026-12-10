@@ -79,6 +79,8 @@ MINZA/
    ```
    In local `development` mode, MINZA automatically creates `instance/minza_dev.db` (SQLite) and seeds the 9 Coimbatore demo stations on first launch.
 
+   Local development creates an administrator account on startup if one does not exist. Sign in with `admin@gmail.com` and `admin@123`; these are development-only credentials and must not be used for a public deployment.
+
 4. **Create an admin account (optional for testing `/admin`):**
    ```bash
    flask --app run create-admin --email admin@example.com
@@ -141,6 +143,9 @@ Because Vercel runs on an **ephemeral serverless filesystem**, local SQLite file
    - `DATABASE_URL` = `mysql+pymysql://...`
    - `MYSQL_SSL_REQUIRED` = `1` *(if required by your MySQL provider)*
    - `AUTO_INIT_DB` = `false` *(set to `true` only if you did not run `flask db upgrade` beforehand)*
+   - `MINZA_ADMIN_EMAIL` and `MINZA_ADMIN_PASSWORD` = credentials for the initial administrator (use a unique strong password, never the local development password).
+
+   If the database is already migrated but has no admin account, create one against that database with `flask --app run create-admin`. If you rely on the Vercel cold-start bootstrap instead, set the admin variables and `AUTO_INIT_DB=true` for the initial deployment, then turn `AUTO_INIT_DB` off after the tables and account are created.
 
 4. **Deploy** and test `/`, `/stations`, `/register`, `/login`, `/book/1`, and `/admin` on your live `.vercel.app` URL.
 
@@ -157,8 +162,10 @@ Because Vercel runs on an **ephemeral serverless filesystem**, local SQLite file
 ## Troubleshooting
 
 - **`RuntimeError: DATABASE_URL environment variable (MySQL) is required in production`**: Ensure `DATABASE_URL` is added to Vercel Environment Variables (and redeploy).
+- **Vercel shows “MINZA Startup Error” or is unavailable**: Check the deployment's Function Logs for the startup exception. Production startup requires `FLASK_CONFIG=production`, `SECRET_KEY`, and a reachable external MySQL `DATABASE_URL`; add admin bootstrap variables if an initial admin is needed, then redeploy.
 - **MySQL SSL handshake error**: Set `MYSQL_SSL_REQUIRED=1` in Vercel Environment Variables.
 - **CSRF errors on login**: Verify `SECRET_KEY` is set and consistent across deployments, and ensure HTTPS is used in production (`SESSION_COOKIE_SECURE=True`).
 - **403 Forbidden on `/admin`**: Sign in with a user whose `role` is `'admin'` (created via `flask --app run create-admin`).
-#   M I N Z A  
+#   M I N Z A 
+ 
  

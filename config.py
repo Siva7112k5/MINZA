@@ -105,6 +105,10 @@ class DevelopmentConfig(BaseConfig):
 
     DEBUG = True
     SECRET_KEY = os.environ.get("SECRET_KEY") or "minza-local-dev-secret-change-in-production"
+    MINZA_ADMIN_NAME = os.environ.get("MINZA_ADMIN_NAME") or "MINZA Administrator"
+    MINZA_ADMIN_EMAIL = os.environ.get("MINZA_ADMIN_EMAIL") or "admin@gmail.com"
+    MINZA_ADMIN_PHONE = os.environ.get("MINZA_ADMIN_PHONE") or "+919842000001"
+    MINZA_ADMIN_PASSWORD = os.environ.get("MINZA_ADMIN_PASSWORD") or "admin@123"
 
     _default_sqlite = f"sqlite:///{(BASE_DIR / 'instance' / 'minza_dev.db').as_posix()}"
     _dev_url, _dev_ssl = _normalize_database_url(os.environ.get("DATABASE_URL"))
@@ -131,6 +135,10 @@ class ProductionConfig(BaseConfig):
     REMEMBER_COOKIE_SECURE = True
 
     SECRET_KEY = _clean_env("SECRET_KEY")
+    MINZA_ADMIN_NAME = _clean_env("MINZA_ADMIN_NAME")
+    MINZA_ADMIN_EMAIL = _clean_env("MINZA_ADMIN_EMAIL")
+    MINZA_ADMIN_PHONE = _clean_env("MINZA_ADMIN_PHONE")
+    MINZA_ADMIN_PASSWORD = _clean_env("MINZA_ADMIN_PASSWORD")
     _prod_url, _prod_ssl = _normalize_database_url(_clean_env("DATABASE_URL"))
     SQLALCHEMY_DATABASE_URI = _prod_url
     SQLALCHEMY_ENGINE_OPTIONS = (

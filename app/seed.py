@@ -6,6 +6,8 @@ import os
 from datetime import time
 from decimal import Decimal
 
+from flask import current_app
+
 from app.extensions import db
 from app.models import Charger, Station, User
 
@@ -245,11 +247,27 @@ def seed_demo_stations() -> int:
 
 
 def ensure_admin_from_env() -> tuple[bool, str]:
-    """Create an initial admin user only when MINZA_ADMIN_EMAIL & MINZA_ADMIN_PASSWORD are set."""
-    email = (os.environ.get("MINZA_ADMIN_EMAIL") or "").strip().lower()
-    password = os.environ.get("MINZA_ADMIN_PASSWORD") or ""
-    full_name = (os.environ.get("MINZA_ADMIN_NAME") or "MINZA Administrator").strip()
-    phone = (os.environ.get("MINZA_ADMIN_PHONE") or "+919842000001").strip()
+    """Create an initial admin user from active app configuration."""
+    email = (
+        current_app.config.get("MINZA_ADMIN_EMAIL")
+        or os.environ.get("MINZA_ADMIN_EMAIL")
+        or ""
+    ).strip().lower()
+    password = (
+        current_app.config.get("MINZA_ADMIN_PASSWORD")
+        or os.environ.get("MINZA_ADMIN_PASSWORD")
+        or ""
+    )
+    full_name = (
+        current_app.config.get("MINZA_ADMIN_NAME")
+        or os.environ.get("MINZA_ADMIN_NAME")
+        or "MINZA Administrator"
+    ).strip()
+    phone = (
+        current_app.config.get("MINZA_ADMIN_PHONE")
+        or os.environ.get("MINZA_ADMIN_PHONE")
+        or "+919842000001"
+    ).strip()
 
     if not email or not password:
         return (

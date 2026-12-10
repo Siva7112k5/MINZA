@@ -8,7 +8,7 @@ from datetime import date, time, timedelta
 from app import create_app
 from app.extensions import db
 from app.models import Booking, Charger, Station, User
-from app.seed import seed_demo_stations
+from app.seed import ensure_admin_from_env, seed_demo_stations
 from app.utils import ist_now_naive
 
 
@@ -70,6 +70,24 @@ class MinzaWorkflowTests(unittest.TestCase):
 
     def _logout(self):
         return self.client.post("/logout", follow_redirects=True)
+
+    def test_admin_bootstrap_credentials_allow_admin_login(self):
+        self.app.config.update(
+            MINZA_ADMIN_EMAIL="admin@gmail.com",
+            MINZA_ADMIN_PASSWORD="admin@123",
+        )
+
+        created, _message = ensure_admin_from_env()
+
+        self.assertTrue(created)
+        admin = User.query.filter_by(email="admin@gmail.com").first()
+        self.assertIsNotNone(admin)
+        self.assertEqual(admin.role, "admin")
+        self.assertTrue(admin.check_password("admin@123"))
+
+        response = self._login("admin@gmail.com", "admin@123")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Operator &amp; Admin Console", response.data)
 
     # 1. User registration
     def test_01_user_registration_and_password_hashing(self):
